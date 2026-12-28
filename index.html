@@ -205,13 +205,13 @@ body.dark #deco .bar{opacity:.28}
 .bar{padding:11px 15px}
 .bar{border-radius:18px;background:#fff;position:relative;overflow:hidden;
   box-shadow:0 4px 14px rgba(21,21,20,.06)}
-.bar .fill{position:absolute;inset:0;background:var(--sec);opacity:.35;width:0;
+.bar .fill{position:absolute;top:0;bottom:0;right:0;left:auto;background:var(--sec);opacity:.9;width:0;
   transition:width .55s cubic-bezier(.2,.9,.3,1)}
 .bar .row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .bar .nm{font-weight:900;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
-.bar .cnt{font-weight:900;font-size:15px;flex:0 0 auto;color:var(--ink);background:rgba(21,21,20,.09);border-radius:999px;padding:1px 9px;min-width:26px;text-align:center}
+.bar .cnt{font-weight:900;font-size:15px;flex:0 0 auto;color:var(--ink);background:#E9E9E5;border-radius:999px;padding:1px 9px;min-width:26px;text-align:center}
 .bar.win .fill{opacity:1}
-.bar.win .nm::after{content:" ★";color:var(--orange2);font-size:15px}
+.bar.win .nm::after{content:" ★";color:var(--ink);font-size:15px}
 .joke{background:var(--orange);color:#fff;border-radius:22px;padding:12px 16px;font-size:18px;
   font-weight:800;text-align:center;margin-top:4px}
 
@@ -1299,17 +1299,20 @@ function reveal(){
                        winner: tied ? null : sorted[0].name, reactions:{} });
 
   var bars = $('#revBars'); bars.innerHTML = '';
-  sorted.forEach(function(r){
+  var totalV = state.votes.length;
+  var BARPAL = ['#F29710','#56D1EF','#67B2E6','#E36910','#151514'];
+  sorted.forEach(function(r, ri){
     var d = document.createElement('div');
     d.className = 'bar' + (r.c === top && top > 0 && !tied ? ' win' : '');
     var f = document.createElement('div'); f.className = 'fill';
+    f.style.background = BARPAL[ri % BARPAL.length];
     var rw = document.createElement('div'); rw.className = 'row';
     var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = r.name;
     var cn = document.createElement('div'); cn.className = 'cnt'; cn.textContent = ar(r.c);
     rw.appendChild(nm); rw.appendChild(cn);
     d.appendChild(f); d.appendChild(rw); bars.appendChild(d);
-    var pct = top > 0 ? Math.round(r.c / top * 100) : 0;
-    setTimeout(function(){ f.style.width = (r.c === 0 ? 0 : Math.max(pct,8)) + '%'; }, 40);
+    var pct = totalV ? Math.round(r.c / totalV * 100) : 0;
+    setTimeout(function(){ f.style.width = pct + '%'; }, 40);
   });
 
   var joke;
@@ -1819,11 +1822,13 @@ function renderRevealOnline(r, ps, m){
   var sorted = ps.slice().sort(function(a,b){ return (counts[b.uid]||0) - (counts[a.uid]||0); });
   var top = counts[sorted[0] && sorted[0].uid] || 0;
   var box = $('#revBars'); box.innerHTML = '';
-  sorted.forEach(function(p){
+  var BARPAL = ['#F29710','#56D1EF','#67B2E6','#E36910','#151514'];
+  sorted.forEach(function(p, bi){
     var c = counts[p.uid] || 0;
     var bar = document.createElement('div');
     bar.className = 'bar' + (c === top && top > 0 ? ' win' : '');
     var fill = document.createElement('div'); fill.className = 'fill';
+    fill.style.background = BARPAL[bi % BARPAL.length];
     fill.style.width = (total ? Math.round(c / total * 100) : 0) + '%';
     var row = document.createElement('div'); row.className = 'row';
     var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
@@ -2228,7 +2233,7 @@ function drawCard(){
   /* خط الاسم: Cairo بيرسم «محمد» بحروف مقلوبة فوق بعضها في الأحجام الكبيرة،
      فبنستخدم خط النظام العربي للاسم الكبير بس */
   var NAMEFONT = 'system-ui, "Segoe UI", Roboto, "Noto Naskh Arabic", sans-serif';
-  function nameFont(sz){ ctx.font = '900 ' + sz + 'px ' + NAMEFONT; }
+  function nameFont(sz){ ctx.font = '700 ' + sz + 'px ' + NAMEFONT; }
   nameFont(150);
   var size = 150;
   while (size > 60){ nameFont(size); if (ctx.measureText(f.winner).width <= 880) break; size -= 3; }
