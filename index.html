@@ -271,10 +271,14 @@ body.dark #deco .bar{opacity:.28}
 }
 
 /* ===== اختيار الوضع ===== */
-.modes{display:flex;gap:6px;background:#E3E3DF;border-radius:999px;padding:5px;margin:0 0 6px}
-.modebtn{flex:1;border:none;background:transparent;font-family:'Cairo';font-weight:900;font-size:15px;
-  padding:11px 8px;border-radius:999px;color:var(--muted);cursor:pointer}
-.modebtn.on{background:#fff;color:var(--ink);box-shadow:0 2px 10px rgba(21,21,20,.1)}
+.modes{display:flex;gap:10px;background:transparent;padding:0;margin:2px 0 12px}
+.modebtn{flex:1;border:2px solid #E1E1DC;background:#fff;font-family:'Cairo';cursor:pointer;
+  padding:14px 12px;border-radius:24px;color:var(--ink);text-align:center;line-height:1.25;
+  box-shadow:0 4px 14px rgba(21,21,20,.05)}
+.modebtn .mt{display:block;font-size:17px;font-weight:900}
+.modebtn .ms{display:block;font-size:12px;font-weight:700;color:#6E6E66;margin-top:5px}
+.modebtn.on{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:0 8px 20px rgba(242,151,16,.35)}
+.modebtn.on .ms{color:rgba(255,255,255,.92)}
 .pane{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
 .screen.dark .qcard{background:#fff;color:var(--ink)}
 .screen.dark .qcard .q{color:var(--ink)}
@@ -361,8 +365,14 @@ body.dark #deco .bar{opacity:.28}
     <h1 class="title">مين <span class="hi">فينا؟</span></h1>
     <p class="subtitle">لعبة الشلة — كل واحد يصوّت سرًا والنتيجة كارت</p>
     <div class="modes" id="modeSwitch">
-      <button class="modebtn on" data-mode="local" type="button">موبايل واحد</button>
-      <button class="modebtn" data-mode="online" type="button">أونلاين</button>
+      <button class="modebtn on" data-mode="local" type="button">
+        <span class="mt">موبايل واحد</span>
+        <span class="ms">تلفّوا الموبايل بينكم</span>
+      </button>
+      <button class="modebtn" data-mode="online" type="button">
+        <span class="mt">أونلاين</span>
+        <span class="ms">كل واحد من مكانه بكود غرفة</span>
+      </button>
     </div>
     <div class="seclist" id="secList"></div>
     <div class="stagebox" id="stageBox" hidden>
@@ -395,9 +405,9 @@ body.dark #deco .bar{opacity:.28}
         </div>
       </div>
       <div class="chips">
-        <button class="chip" type="button" data-r="5">٥</button>
-        <button class="chip on" type="button" data-r="10">١٠</button>
-        <button class="chip" type="button" data-r="15">١٥</button>
+        <button class="chip" type="button" data-r="5">5</button>
+        <button class="chip on" type="button" data-r="10">10</button>
+        <button class="chip" type="button" data-r="15">15</button>
       </div>
     </div>
     <div class="foot"><button class="btn primary" id="startBtn" type="button">يلا نبدأ</button></div>
@@ -988,7 +998,7 @@ var state = { section:null, stage:null, players:['',''], rounds:10, round:1, vot
               pool:[], deck:[], used:{}, q:null, votes:[], history:[], sel:null };
 
 var DIGITS = '٠١٢٣٤٥٦٧٨٩';
-function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return DIGITS[+d]; }); }
+function ar(n){ return String(n); }  /* أرقام لاتينية في كل اللعبة */
 
 function toast(msg){
   var t = $('#toast'); t.textContent = msg; t.classList.add('on');
@@ -1411,6 +1421,7 @@ applyTheme('all');
 state.mode = 'local';
 function setMode(m){
   state.mode = m;
+  try{ localStorage.setItem('mf_mode', m); }catch(e){}
   var btns = document.querySelectorAll('.modebtn');
   for (var i=0;i<btns.length;i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-mode') === m);
 }
@@ -1418,6 +1429,10 @@ var modeBtns = document.querySelectorAll('.modebtn');
 for (var mi=0; mi<modeBtns.length; mi++){
   modeBtns[mi].addEventListener('click', function(){ setMode(this.getAttribute('data-mode')); });
 }
+try{
+  var savedMode = localStorage.getItem('mf_mode');
+  if (savedMode === 'online' || savedMode === 'local') setMode(savedMode);
+}catch(e){}
 function makeCode(){
   var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   var c = '';
@@ -2210,27 +2225,38 @@ function drawCard(){
 
   /* اسم الفايز */
   var nameY = Math.max(py + 150, 600);
-  font(ctx, 150, '900');
-  var size = fitSize(ctx, f.winner, 880, 150, 60, '900');
-  ctx.textBaseline = 'middle';
-  /* ظل 3D خفيف */
-  ctx.fillStyle = 'rgba(21,21,20,.10)';
-  ctx.fillText(f.winner, W/2 + 5, nameY + 6);
-  ctx.fillStyle = '#151514';
-  ctx.fillText(f.winner, W/2, nameY);
+  /* خط الاسم: Cairo بيرسم «محمد» بحروف مقلوبة فوق بعضها في الأحجام الكبيرة،
+     فبنستخدم خط النظام العربي للاسم الكبير بس */
+  var NAMEFONT = 'system-ui, "Segoe UI", Roboto, "Noto Naskh Arabic", sans-serif';
+  function nameFont(sz){ ctx.font = '900 ' + sz + 'px ' + NAMEFONT; }
+  nameFont(150);
+  var size = 150;
+  while (size > 60){ nameFont(size); if (ctx.measureText(f.winner).width <= 880) break; size -= 3; }
+  nameFont(size);
+  /* توسيط رأسي على صندوق الحبر الفعلي للاسم (الخط العربي مش متساوي) */
+  var mt = ctx.measureText(f.winner);
+  var asc = mt.actualBoundingBoxAscent || size*0.5;
+  var desc = mt.actualBoundingBoxDescent || 0;
+  var inkH = asc + desc;
   ctx.textBaseline = 'alphabetic';
+  var baseY = nameY + (asc - desc)/2;
+  ctx.fillStyle = 'rgba(21,21,20,.10)';
+  ctx.fillText(f.winner, W/2 + 5, baseY + 6);
+  ctx.fillStyle = '#151514';
+  ctx.fillText(f.winner, W/2, baseY);
   /* شريط ملوّن تحت الاسم */
-  var nw = ctx.measureText(f.winner).width;
-  rr(ctx, W/2 - nw/2 - 20, nameY + size*0.52, nw + 40, 22, 11);
+  var nw = mt.width;
+  var barY = nameY + inkH/2 + 26;
+  rr(ctx, W/2 - nw/2 - 20, barY, nw + 40, 22, 11);
   ctx.fillStyle = accent; ctx.fill();
 
   /* عدد الأصوات */
   font(ctx, 40, '700');
   ctx.fillStyle = '#77776F';
-  ctx.fillText('خد ' + ar(f.totals[f.winner]) + ' صوت من ' + ar(f.totalVotes), W/2, nameY + size*0.52 + 96);
+  ctx.fillText('خد ' + ar(f.totals[f.winner]) + ' صوت من ' + ar(f.totalVotes), W/2, barY + 96);
 
   /* كروت الإحصائيات */
-  var by = nameY + size*0.52 + 150;
+  var by = barY + 150;
   var bw = W - 200, bh = 96, gap = 16;
   function row(y, lab, val){
     rr(ctx, 100, y, bw, bh, 26);
@@ -2245,7 +2271,7 @@ function drawCard(){
   }
   row(by, 'الوصيف', f.second + ' · ' + ar(f.totals[f.second]) + ' صوت');
   row(by + bh + gap, 'أكبر اتفاق', f.unanimous ? 'جولة كاملة كلنا اخترناه' : 'مفيش جولة اتفقنا فيها');
-  row(by + (bh + gap)*2, 'أكتر واحد اتريقوا عليه', f.teased || 'محدش اتريق على حد');
+  row(by + (bh + gap)*2, 'أكتر واحد الناس بتتريق عليه', f.teased || 'محدش اتريق على حد');
 
   /* الفوتر */
   font(ctx, 34, '900'); ctx.fillStyle = '#151514';
