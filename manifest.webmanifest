@@ -1,0 +1,27 @@
+{
+  "name": "مين فينا؟",
+  "short_name": "مين فينا",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EADDC2",
+  "theme_color": "#B4541F",
+  "orientation": "portrait",
+  "description": "لعبة الشلة على موبايل واحد: كل واحد يصوّت سرًا، والنتيجة كارت تبعته للشلة.",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
