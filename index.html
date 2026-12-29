@@ -6,6 +6,20 @@
 <title>مين فينا؟ — لعبة الشلة</title>
 <meta name="theme-color" content="#56D1EF">
 <meta name="description" content="لعبة الشلة على موبايل واحد: كل واحد يصوّت سرًا، والنتيجة كارت تبعته للشلة.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="مين فينا؟">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="مين فينا؟ — لعبة الشلة">
+<meta property="og:description" content="لعبة الشلة: كل واحد يصوّت سرًا، والنتيجة كارت تبعته للشلة. موبايل واحد أو أونلاين بكود غرفة.">
+<meta property="og:url" content="https://melshazly-shop.github.io/meen-feena/index.html">
+<meta property="og:image" content="https://melshazly-shop.github.io/meen-feena/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="مين فينا؟ — لعبة الشلة">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="مين فينا؟ — لعبة الشلة">
+<meta name="twitter:description" content="لعبة الشلة: كل واحد يصوّت سرًا، والنتيجة كارت تبعته للشلة.">
+<meta name="twitter:image" content="https://melshazly-shop.github.io/meen-feena/og.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مين فينا؟">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -354,6 +368,13 @@ body.dark #deco .bar{opacity:.28}
 .pill.timer{background:var(--ink);color:#fff}
 .pill.timer.low{background:var(--orange2);color:#fff}
 
+/* أزرار لينك الغرفة */
+#s-wait .codeacts{display:flex;gap:8px;justify-content:center;margin-top:10px;position:relative;z-index:2}
+#s-wait .codeacts .btn{min-height:38px;font-size:14px;border-radius:14px;padding:8px 12px;background:#fff;color:var(--ink);flex:1 1 0;box-shadow:none}
+#s-wait .codeacts .btn.accent{background:var(--orange);color:#fff}
+
+.err.info{color:#3C3C38}
+
 </style>
 </head>
 <body>
@@ -486,6 +507,10 @@ body.dark #deco .bar{opacity:.28}
       <div class="lbl">كود الغرفة</div>
       <div class="code" id="roomCode">ABCD</div>
       <div class="hint" id="roomHint">ابعت الكود لأصحابك</div>
+      <div class="codeacts">
+        <button class="btn accent" id="shareRoomBtn" type="button">ابعت اللينك</button>
+        <button class="btn" id="copyLinkBtn" type="button">انسخ اللينك</button>
+      </div>
     </div>
     <div class="waitlist" id="waitList"></div>
     <div class="foot">
@@ -1556,6 +1581,7 @@ function createRoom(){
     }).then(function(){
       return ref.child('players/' + ON.uid).set({ name: name, joinedAt: Date.now() });
     }).then(function(){
+      try{ localStorage.setItem('mf_name', name); }catch(e){}
       ON.code = code; ON.name = name; ON.isHost = true; ON.section = sec; ON.rounds = rounds;
       attachRoom(ref);
       $('#roomCode').textContent = code;
@@ -1583,6 +1609,7 @@ function joinRoom(){
         return null;
       }
       return ref.child('players/' + ON.uid).set({ name: name, joinedAt: Date.now() }).then(function(){
+        try{ localStorage.setItem('mf_name', name); }catch(e){}
         ON.code = code; ON.name = name; ON.isHost = false;
         attachRoom(ref);
         show('s-wait');
@@ -2094,6 +2121,86 @@ function emojiRichText(txt){
   return out;
 }
 
+
+/* ===== لينك الغرفة: نسخ + مشاركة + دخول من اللينك ===== */
+function roomLink(code){
+  var c = (code || ON.code || '').toString().toUpperCase();
+  var base = location.origin + location.pathname;
+  return c ? (base + '?room=' + c) : base;
+}
+function roomShareText(code){
+  var c = (code || ON.code || '').toString().toUpperCase();
+  return 'تعالى نلعب «مين فينا؟» — كود الغرفة ' + c + '\n' + roomLink(c);
+}
+function copyText(txt, okMsg){
+  var ok = function(){ toast(okMsg || 'اتنسخ'); buzz(10); };
+  var fallback = function(){
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.setAttribute('readonly','');
+    ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var done = false;
+    try { done = document.execCommand('copy'); } catch(e){}
+    document.body.removeChild(ta);
+    if (done) ok(); else toast('مش عارف أنسخ — علّم على اللينك باليد');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(ok).catch(fallback);
+  } else fallback();
+}
+function shareRoomLink(){
+  if (!ON.code){ toast('لسه مفيش غرفة — اعمل غرفة الأول'); return; }
+  var txt = roomShareText();
+  if (navigator.share){
+    navigator.share({ title: 'مين فينا؟', text: txt }).catch(function(){});
+    return;
+  }
+  copyText(txt, 'اتنسخ لينك الغرفة — ابعته لأصحابك');
+}
+function wireShare(){
+  var cp = $('#copyLinkBtn');
+  if (cp && !cp.getAttribute('data-built')){
+    cp.addEventListener('click', function(){ if (!ON.code){ toast('لسه مفيش غرفة'); return; } copyText(roomLink(), 'اتنسخ لينك الغرفة'); });
+    cp.setAttribute('data-built','1');
+  }
+  var sh = $('#shareRoomBtn');
+  if (sh && !sh.getAttribute('data-built')){
+    sh.addEventListener('click', shareRoomLink);
+    sh.setAttribute('data-built','1');
+  }
+}
+function bootFromLink(){
+  var m = /[?&]room=([A-Za-z0-9]{4})/.exec(location.search);
+  if (!m) return;
+  var code = m[1].toUpperCase();
+  setMode('online');
+  show('s-lobby');
+  $('#joinCode').value = code;
+  var saved = '';
+  try { saved = localStorage.getItem('mf_name') || ''; }catch(e){}
+  $('#joinName').value = saved;
+  $('#lobbyErr').textContent = 'بندخل غرفة ' + code + '…';
+  initOnline(function(ok){
+    if (!ok){ $('#lobbyErr').textContent = 'مش قادر أوصل — جرّب تاني'; return; }
+    firebase.database().ref(roomPath(code, 'meta')).once('value').then(function(s){
+      if (!s.exists() || roomExpired(s.val())){
+        $('#lobbyErr').textContent = 'الغرفة ' + code + ' مش موجودة أو انتهت — اطلب كود جديد من صاحب الغرفة';
+        $('#lobbyErr').classList.remove('info');
+        return;
+      }
+      if (saved){ joinRoom(); return; }
+      $('#lobbyErr').textContent = 'الغرفة ' + code + ' موجودة — اكتب اسمك وادخل';
+      $('#lobbyErr').classList.add('info');
+      var ni = $('#joinName'); if (ni) ni.focus();
+    }).catch(function(){ $('#lobbyErr').textContent = 'مش قادر أوصل — جرّب تاني'; });
+  });
+}
+if (window.MF){ window.MF.roomLink = roomLink; window.MF.roomCodeNow = function(){ return ON.code || ''; }; }
+
+if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', function(){ wireShare(); bootFromLink(); });
+} else { wireShare(); bootFromLink(); }
+
 })();
 /* ===== كارت النتيجة + المشاركة ===== */
 (function(){
@@ -2288,7 +2395,7 @@ function drawCard(){
 }
 
 function finalScreen(){
-  $('#finalNote').textContent = 'الكارت ده هو اللي هيتبعت — دوس «ابعتها» واختار واتساب أو فيسبوك.';
+  $('#finalNote').textContent = 'الكارت ده + لينك اللعبة هيتبعتوا مع بعض — دوس «ابعتها» واختار واتساب أو فيسبوك.';
   show('s-final');
   var draw = function(){
     try { drawCard(); }
@@ -2300,6 +2407,13 @@ function finalScreen(){
   } else { setTimeout(draw, 60); }
 }
 
+function cardLink(){
+  try { if (MF && MF.roomLink) return MF.roomLink(); } catch(e){}
+  return location.origin + location.pathname;
+}
+function cardShareText(){
+  return 'مين فينا؟ — نتيجتنا\n' + cardLink();
+}
 function shareCard(){
   var cv = $('#card');
   var done = function(blob){
@@ -2307,7 +2421,7 @@ function shareCard(){
     var file = null;
     try { file = new File([blob], 'meen-feena.png', { type:'image/png' }); } catch(e){}
     if (file && navigator.canShare && navigator.canShare({ files:[file] }) && navigator.share){
-      navigator.share({ files:[file], text:'مين فينا؟' }).catch(function(err){
+      navigator.share({ files:[file], text: cardShareText() }).catch(function(err){
         if (err && err.name === 'AbortError') return;
         download(blob);
       });
@@ -2326,7 +2440,7 @@ function download(blob){
     a.href = url; a.download = 'meen-feena.png';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
-    toast('الصورة اتحفظت في جهازك — ابعتها من واتساب');
+    toast('الصورة اتحفظت — ابعتها مع اللينك: ' + cardLink());
   }catch(e){ toast('دوس مطول على الكارت واحفظ الصورة'); }
 }
 
